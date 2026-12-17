@@ -1,0 +1,17 @@
+# Secretos y configuración local
+web/config.js
+keysgoogle.md
+
+# Carpetas y archivos de herramientas locales del entorno
+.[!.]*/
+skills-lock.json
+
+# Salidas generadas
+graphify-out/
+
+# Otro proyecto que vive en la misma carpeta de trabajo
+landing-vigilancia/
+
+# Copias comprimidas del paquete de especificación
+*.zip
+

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reparto - Demo de ruteo</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=ux41">
+</head>
+<body>
+  <header>
+    <h1>Agua San Agustín</h1>
+    <div class="sesion">
+      <label id="reparto-caja" class="reparto-caja" for="reparto" hidden>Reparto
+        <select id="reparto">
+          <option value="propio">Mi reparto</option>
+          <option value="ejemplo">Reparto de ejemplo</option>
+        </select>
+      </label>
+      <button id="reiniciar" type="button" class="secundario" title="Vuelve el reparto de ejemplo a sus datos originales" hidden>Reiniciar datos de ejemplo</button>
+      <button id="nuevo-reparto" type="button" class="secundario" title="Deja Mi reparto vacío. Los clientes quedan para volver a elegirlos" hidden>Reiniciar datos de demo</button>
+      <button id="salir" type="button" class="secundario" hidden>Salir</button>
+    </div>
+  </header>
+
+  <section id="entrada" hidden>
+    <h2>¿Quién sos?</h2>
+    <p class="ayuda">Esta demo muestra si Google puede armar solo el orden de un reparto de agua. El mapa se inicia apenas entrás. No reemplaza la aplicación del cliente.</p>
+    <div class="opciones">
+      <a class="opcion" href="#logistica">
+        Logística
+        <small>Cargás pedidos, tocás Generar ruta y ves el mismo orden en la lista y en el mapa.</small>
+      </a>
+      <a class="opcion" href="#repartidor">
+        Repartidor
+        <small>Seguís la próxima parada en el teléfono, mirás el mapa y marcás la visita.</small>
+      </a>
+    </div>
+  </section>
+
+  <p id="aviso" role="status" hidden></p>
+
+  <main id="app" hidden>
+    <aside id="lateral">
+      <section class="panel">
+        <div class="panel-cabeza solo-logistica">
+          <h2>Logística</h2>
+          <button id="contraer" type="button" class="secundario" aria-controls="lateral" aria-expanded="true" aria-label="Contraer el panel" title="Contraer el panel">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <div class="solo-repartidor">
+          <h2>Repartidor</h2>
+          <p class="proposito">Seguís este orden. El mapa se inicia solo. Andá a la próxima parada y marcá la visita cuando entregues.</p>
+          <ol class="pasos">
+            <li>Esperá a que Logística genere la ruta.</li>
+            <li>Andá a la próxima parada.</li>
+            <li>Tocá <strong>Marcar visitada</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="solo-repartidor" id="siguiente"></div>
+
+        <h3 class="paso solo-logistica"><span class="paso-n" aria-hidden="true">1</span> Sumá paradas</h3>
+        <details class="seccion solo-logistica" id="seccion-pedido" name="seccion">
+          <summary>Cargar pedido</summary>
+          <form id="pedido">
+            <label for="cliente">Cliente <select id="cliente"></select></label>
+            <div id="nuevo" hidden>
+              <label for="nombre">Nombre <input id="nombre" autocomplete="off"></label>
+              <label for="direccion">Dirección <input id="direccion" autocomplete="off" placeholder="Calle, número, localidad"></label>
+            </div>
+            <label for="detalle">Pedido <input id="detalle" autocomplete="off" placeholder="2 bidones 20 L"></label>
+            <label class="check" for="urgente"><input id="urgente" type="checkbox"> Urgente</label>
+            <p class="ayuda" id="ayuda-urgente" hidden>Una parada urgente se visita primero: va delante de las demás, aunque no sea la más cercana. Con la ruta ya generada se recalcula y consulta a Google dos veces en lugar de una.</p>
+            <button id="agregar" type="submit">Agregar a la ruta</button>
+          </form>
+        </details>
+
+        <details class="seccion solo-logistica" id="seccion-mapa" name="seccion">
+          <summary>Cliente nuevo en el mapa</summary>
+          <p class="ayuda" id="ayuda-mapa"><strong>Tocá un punto del mapa</strong> para sumar una parada nueva: un cliente con su pedido, marcado en el mapa. Antes de agregarla se te pide confirmar. Es solo de esta demo: no se guarda en ninguna base de clientes.</p>
+        </details>
+        <div class="solo-logistica" id="paso-ruta">
+          <h3 class="paso"><span class="paso-n" aria-hidden="true">2</span> Generá la ruta</h3>
+          <button id="calcular" type="button">Generar ruta</button>
+          <p class="ayuda" id="ayuda-ruta"></p>
+          <div id="resumen"></div>
+        </div>
+      </section>
+
+      <section class="lista">
+        <h2>Orden de visita</h2>
+        <p class="ayuda">El número de cada parada es el mismo que aparece en el mapa.</p>
+        <ol id="paradas"></ol>
+      </section>
+    </aside>
+
+    <div class="mapa-bloque">
+      <div class="mapa-cabeza">
+        <h2>Mapa del reparto</h2>
+      </div>
+      <div id="mapa-guia" class="mapa-guia" hidden>
+        <p id="mapa-modo"></p>
+      </div>
+      <div class="mapa-marco">
+        <div id="mapa" aria-label="Mapa del reparto"></div>
+        <p id="mapa-estado" class="mapa-estado" hidden></p>
+        <div id="confirmacion" role="group" aria-labelledby="confirmacion-titulo" hidden>
+          <h2 id="confirmacion-titulo">Cliente nuevo en el mapa</h2>
+          <p id="confirmacion-texto"></p>
+          <div id="datos-punto" hidden>
+            <label for="punto-nombre">Nombre (opcional) <input id="punto-nombre" autocomplete="off"></label>
+            <label for="punto-detalle">Pedido (opcional) <input id="punto-detalle" autocomplete="off" placeholder="1 bidón 20 L"></label>
+            <label class="check" for="punto-urgente"><input id="punto-urgente" type="checkbox"> Urgente</label>
+            <p class="ayuda" id="ayuda-punto-urgente" hidden>Una parada urgente se visita primero, aunque no sea la más cercana. Con la ruta ya generada se consulta a Google dos veces en lugar de una.</p>
+          </div>
+          <button id="confirmar" type="button">Confirmar ubicación</button>
+          <button id="cancelar" type="button" class="secundario">Cancelar</button>
+        </div>
+      </div>
+      <p class="leyenda" id="leyenda">
+        <span><i class="numero parque" aria-hidden="true">P</i> Parque industrial</span>
+        <span><i class="numero" aria-hidden="true">1</i> Orden de visita</span>
+        <span><i class="numero urgente" aria-hidden="true">2</i> Urgente</span>
+        <span><i class="numero visitada" aria-hidden="true">3</i> Visitada</span>
+        <span id="leyenda-borrador" hidden><i class="numero borrador" aria-hidden="true">?</i> Ubicación a confirmar</span>
+      </p>
+    </div>
+  </main>
+
+  <dialog id="guia-inicio" aria-labelledby="guia-titulo">
+    <h2 id="guia-titulo">Bienvenido a la demo de ruteo</h2>
+    <p class="guia-intro">Probá cómo Google arma solo el orden de visita de un reparto de agua. Hay dos caminos:</p>
+    <div class="guia-opcion">
+      <h3>1. Armá tu reparto desde cero</h3>
+      <p>Sumá clientes con su pedido, cada uno es una parada. Elegilos de la lista (<strong>Cargar pedido</strong>) o marcalos tocando el mapa (no se guardan en la base de clientes). Después tocá <strong>Generar ruta</strong>.</p>
+      <button id="guia-cerrar" type="button" autofocus>Empezar de cero</button>
+    </div>
+    <div class="guia-opcion">
+      <h3>2. Mirá un reparto de ejemplo</h3>
+      <p>20 paradas con la ruta ya calculada por Google. No hay nada que cargar.</p>
+      <button id="guia-ejemplo" type="button">Ver reparto de ejemplo</button>
+    </div>
+    <p class="ayuda">Podés cambiar de uno al otro cuando quieras, en <strong>Reparto</strong>, arriba a la derecha.</p>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="datos.js?v=ux41"></script>
+  <script src="estado.js?v=ux41"></script>
+  <script src="google.js?v=ux41"></script>
+  <script src="app.js?v=ux41"></script>
+</body>
+</html>
